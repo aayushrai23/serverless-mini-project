@@ -1,0 +1,88 @@
+service: serverless-mini-api
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: ap-south-1
+  stage: dev
+
+  environment:
+    USERS_TABLE: UsersTable
+    APP_ENV: dev
+
+  iam:
+    role:
+      statements:
+        # DynamoDB access
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:Scan
+          Resource:
+            - arn:aws:dynamodb:ap-south-1:*:table/UsersTable
+
+        # Secrets Manager access
+        - Effect: Allow
+          Action:
+            - secretsmanager:GetSecretValue
+          Resource:
+            - arn:aws:secretsmanager:ap-south-1:*:secret:mini-project/*
+
+        # CloudWatch Logs
+        - Effect: Allow
+          Action:
+            - logs:CreateLogGroup
+            - logs:CreateLogStream
+            - logs:PutLogEvents
+          Resource: "*"
+
+functions:
+  createUser:
+    handler: handler.createUser
+    memorySize: 1024
+    timeout: 10
+    events:
+      - http:
+          path: users
+          method: post
+          cors: true
+
+  getUser:
+    handler: handler.getUser
+    memorySize: 1024
+    timeout: 10
+    events:
+      - http:
+          path: users/{id}
+          method: get
+          cors: true
+
+  listUsers:
+    handler: handler.listUsers
+    memorySize: 1024
+    timeout: 10
+    events:
+      - http:
+          path: users
+          method: get
+          cors: true
+
+resources:
+  Resources:
+    UsersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: UsersTable
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+
+plugins: []
+
